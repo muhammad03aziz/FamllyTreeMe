@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAMBO & SILSILAH KELUARGA BESAR</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- html2canvas untuk Download Pohon Silsilah -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF9F6',
+            crimson: '#B91C1C',
+            gold: '#D97706',
+            goldlight: '#EAB308',
+            ink: '#111827',
+            royal: '#1D4ED8',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #111827;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom Scrollbar untuk Pohon Silsilah */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Garis konektor pohon silsilah */
+    .tree-gen-line {
+      position: relative;
+    }
+    .tree-gen-line::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: -20px;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 20px;
+      background-color: #D97706;
+    }
+    /* Transisi halus */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Agar konten tidak tertutup bottom nav di HP */
+    @media (max-width: 767px) {
+      body { padding-bottom: 84px; }
+    }
+    /* Bingkai & Watermark Siluet Rumah Gadang */
+    .rumah-gadang-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .rumah-gadang-watermark svg {
+      width: 92%;
+      max-width: 960px;
+      height: auto;
+      opacity: 0.075;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-ink antialiased selection:bg-amber-200">
+
+  <!-- TOAST NOTIFICATION (Pengganti alert) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- MODAL LOGIN AWAL / GANTI PERAN -->
+  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-amber-200/80 overflow-hidden fade-in">
+      <!-- Accent Top Bar -->
+      <div class="h-2 w-full bg-gradient-to-r from-crimson via-gold to-royal"></div>
+      <div class="p-6 sm:p-8">
+        <div class="flex flex-col items-center text-center mb-6">
+          <div id="loginLogoBadge" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-crimson to-red-900 text-amber-300 flex items-center justify-center font-serif font-extrabold text-2xl shadow-lg border-2 border-gold mb-3">
+            ST
+          </div>
+          <h2 id="loginTitle" class="font-serif font-bold text-xl sm:text-2xl text-ink leading-tight">
+            TAMBO &amp; SILSILAH KELUARGA BESAR
+          </h2>
+          <p id="loginSubtitle" class="text-xs sm:text-sm text-slate-600 mt-1">
+            Merawat Sejarah, Mempererat Tali Persaudaraan
+          </p>
+        </div>
+
+        <!-- Toggle Peran -->
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-5">
+          <button type="button" id="tabGuestBtn" onclick="switchLoginMode('guest')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition-all bg-white text-royal shadow-sm">
+            <i class="fa-solid fa-users mr-1.5"></i> Keluarga (Guest)
+          </button>
+          <button type="button" id="tabHostBtn" onclick="switchLoginMode('host')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-ink">
+            <i class="fa-solid fa-crown mr-1.5"></i> Sipangka (Host)
+          </button>
+        </div>
+
+        <!-- Form Guest -->
+        <form id="guestLoginForm" onsubmit="handleGuestLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Nama Pengunjung *</label>
+            <input type="text" id="guestNameInput" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-royal focus:ring-2 focus:ring-royal/20 outline-none text-sm transition" />
+            <p class="text-[11px] text-slate-500 mt-1.5">
+              Nama Anda dicatat pada statistik kunjungan keluarga. Anda dapat melihat silsilah, mengunduh foto, memberi komentar, serta mengunggah foto &amp; berita.
+            </p>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-royal hover:bg-blue-800 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+            Masuk sebagai Keluarga <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- Form Host -->
+        <form id="hostLoginForm" onsubmit="handleHostLogin(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password Sipangka (Host) *</label>
+            <div class="relative">
+              <input type="password" id="hostPasswordInput" required placeholder="Masukkan password host" class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:border-crimson focus:ring-2 focus:ring-crimson/20 outline-none text-sm transition" />
+              <button type="button" onclick="toggleHostPassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ink p-1">
+                <i id="hostPwIcon" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">
+              Akses penuh mengelola silsilah, cabang keluarga, album, tambo, identitas web, statistik, dan backup data.
+            </p>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-crimson hover:bg-red-800 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-shield-halved"></i> Masuk sebagai Sipangka (Host)
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER UTAMA -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+        <!-- Logo & Identitas Web -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="headerLogoBadge" class="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-gradient-to-br from-crimson to-red-900 text-amber-300 flex items-center justify-center font-serif font-extrabold text-lg sm:text-xl shadow border border-gold">
+            ST
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="headerTitle" class="font-serif font-bold text-sm sm:text-lg lg:text-xl text-ink truncate">
+                TAMBO &amp; SILSILAH KELUARGA BESAR
+              </h1>
+              <!-- Tombol Edit Identitas (Khusus Host) -->
+              <button id="editBrandBtn" onclick="openBrandModal()" title="Ubah Logo, Judul & Subjudul" class="hidden shrink-0 w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 items-center justify-center text-xs transition">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+            </div>
+            <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">
+              Merawat Sejarah, Mempererat Tali Persaudaraan
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigasi Desktop -->
+        <nav class="hidden md:flex items-center gap-1.5">
+          <button onclick="switchTab('pohon')" data-nav="pohon" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-sitemap"></i> Pohon Keluarga
+          </button>
+          <button onclick="switchTab('album')" data-nav="album" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-regular fa-images"></i> Kolase Album
+          </button>
+          <button onclick="switchTab('tambo')" data-nav="tambo" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-scroll"></i> Tambo (Berita)
+          </button>
+          <button id="desktopAdminNavBtn" onclick="switchTab('admin')" data-nav="admin" class="nav-btn hidden px-3.5 py-2 rounded-xl text-sm font-semibold transition items-center gap-2">
+            <i class="fa-solid fa-sliders"></i> Admin / Kelola
+          </button>
+        </nav>
+
+        <!-- Info User & Ganti Peran -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="userBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-50">
+            <span id="userRoleDot" class="w-2 h-2 rounded-full bg-royal"></span>
+            <span id="userNameDisplay" class="max-w-[120px] truncate">Pengunjung</span>
+          </div>
+          <button onclick="openLoginModal()" class="px-2.5 sm:px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-ink transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-left text-gold"></i>
+            <span class="hidden sm:inline">Ganti Peran</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+
+    <!-- ==================== TAB 1: POHON KELUARGA ==================== -->
+    <section id="tab-pohon" class="tab-section space-y-5 fade-in">
+      <!-- Toolbar Pohon Keluarga -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-serif font-bold text-xl sm:text-2xl text-ink flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-amber-100 text-gold flex items-center justify-center text-sm">
+                <i class="fa-solid fa-sitemap"></i>
+              </span>
+              Pohon Silsilah Keluarga
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Klik kartu anggota untuk melihat profil lengkap, pasangan, kontak sosial media, dan domisili.
+            </p>
+          </div>
+          <!-- Aksi Khusus Host -->
+          <div id="hostTreeActions" class="hidden flex-wrap items-center gap-2">
+            <button onclick="openMemberModal()" class="px-4 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-user-plus"></i> Tambah Anggota
+            </button>
+            <button onclick="downloadTreePNG()" class="px-4 py-2.5 rounded-xl bg-ink hover:bg-slate-800 text-amber-300 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-download"></i> Download Pohon PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Pencarian -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <div class="relative sm:col-span-2 lg:col-span-2">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="treeSearchInput" oninput="renderTree()" placeholder="Cari nama anggota atau domisili..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-royal focus:ring-2 focus:ring-royal/20 outline-none text-sm" />
+          </div>
+          <div>
+            <select id="branchFilterSelect" onchange="renderTree()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-royal outline-none text-sm bg-white font-medium">
+              <option value="ALL">Semua Cabang Keluarga</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="adjustZoom(-0.1)" title="Perkecil" class="flex-1 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold">
+              <i class="fa-solid fa-magnifying-glass-minus"></i>
+            </button>
+            <span id="zoomLabel" class="text-xs font-bold text-slate-600 w-12 text-center">100%</span>
+            <button onclick="adjustZoom(0.1)" title="Perbesar" class="flex-1 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold">
+              <i class="fa-solid fa-magnifying-glass-plus"></i>
+            </button>
+            <button onclick="resetZoom()" title="Reset Zoom" class="px-3 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Cepat -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-red-50 text-crimson flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+          <div>
+            <div id="statTotalMembers" class="text-lg sm:text-xl font-extrabold text-ink">0</div>
+            <div class="text-[11px] font-medium text-slate-500">Total Anggota</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-gold flex items-center justify-center"><i class="fa-solid fa-layer-group"></i></div>
+          <div>
+            <div id="statTotalGen" class="text-lg sm:text-xl font-extrabold text-ink">0</div>
+            <div class="text-[11px] font-medium text-slate-500">Generasi</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-royal flex items-center justify-center"><i class="fa-solid fa-code-branch"></i></div>
+          <div>
+            <div id="statTotalBranches" class="text-lg sm:text-xl font-extrabold text-ink">0</div>
+            <div class="text-[11px] font-medium text-slate-500">Cabang Keluarga</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-ink flex items-center justify-center"><i class="fa-solid fa-images"></i></div>
+          <div>
+            <div id="statTotalPhotos" class="text-lg sm:text-xl font-extrabold text-ink">0</div>
+            <div class="text-[11px] font-medium text-slate-500">Foto Album</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Kanvas Pohon Silsilah -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <span><i class="fa-solid fa-arrows-left-right mr-1.5 text-gold"></i> Geser ke kiri/kanan atau gunakan tombol zoom pada layar HP</span>
+          <span class="font-semibold text-ink" id="treeFilterSummary">Menampilkan semua generasi</span>
+        </div>
+        <div class="overflow-x-auto overflow-y-auto custom-scroll p-4 sm:p-8 max-h-[72vh]">
+          <div id="treeCaptureArea" class="relative bg-cream p-5 sm:p-8 rounded-2xl border-2 border-[#D4AF37]/60 inline-block min-w-full origin-top-left transition-transform duration-200 overflow-hidden shadow-inner">
+            <!-- Watermark Artistik Siluet Rumah Gadang (ikut terekspor ke PNG) -->
+            <div class="rumah-gadang-watermark" aria-hidden="true">
+              <svg viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <!-- Atap Gonjong Bertingkat Simetris -->
+                <path d="M500 26 C460 118, 395 155, 315 162 C255 167, 195 128, 155 48 C158 135, 192 195, 250 220 C175 212, 108 168, 52 88 C68 188, 132 252, 222 272 L212 315 L788 315 L778 272 C868 252, 932 188, 948 88 C892 168, 825 212, 750 220 C808 195, 842 135, 845 48 C805 128, 745 167, 685 162 C605 155, 540 118, 500 26 Z" fill="#8B0000"/>
+                <!-- Lis Emas Atap Gonjong -->
+                <path d="M500 42 C465 125, 405 165, 325 172 C265 177, 208 140, 168 72 C175 148, 208 202, 265 224 M500 42 C535 125, 595 165, 675 172 C735 177, 792 140, 832 72 C825 148, 792 202, 735 224" stroke="#D4AF37" stroke-width="5" stroke-linecap="round"/>
+                <!-- Anjuang Kiri & Kanan (Sayap Bertingkat) -->
+                <rect x="135" y="292" width="110" height="125" rx="4" fill="#1E293B"/>
+                <rect x="755" y="292" width="110" height="125" rx="4" fill="#1E293B"/>
+                <!-- Badan Utama Rumah Gadang -->
+                <path d="M225 298 L775 298 L790 420 L210 420 Z" fill="#1E293B"/>
+                <!-- Balok / Sabuk Emas Dinding -->
+                <rect x="208" y="310" width="584" height="10" fill="#D4AF37"/>
+                <rect x="202" y="408" width="596" height="12" fill="#D4AF37"/>
+                <!-- Jendela Tradisional (7 Jendela Simetris) -->
+                <rect x="255" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <rect x="330" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <rect x="405" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <rect x="478" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <rect x="551" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <rect x="626" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <rect x="701" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
+                <!-- Tiang-Tiang Kolong -->
+                <rect x="158" y="417" width="16" height="72" fill="#1E293B"/>
+                <rect x="218" y="417" width="18" height="72" fill="#1E293B"/>
+                <rect x="308" y="417" width="18" height="72" fill="#1E293B"/>
+                <rect x="398" y="417" width="18" height="72" fill="#1E293B"/>
+                <rect x="584" y="417" width="18" height="72" fill="#1E293B"/>
+                <rect x="674" y="417" width="18" height="72" fill="#1E293B"/>
+                <rect x="764" y="417" width="18" height="72" fill="#1E293B"/>
+                <rect x="826" y="417" width="16" height="72" fill="#1E293B"/>
+                <!-- Tangga Depan Tradisional di Tengah -->
+                <polygon points="462,418 538,418 564,492 436,492" fill="#8B0000"/>
+                <rect x="454" y="434" width="92" height="6" fill="#D4AF37"/>
+                <rect x="448" y="452" width="104" height="6" fill="#D4AF37"/>
+                <rect x="442" y="470" width="116" height="6" fill="#D4AF37"/>
+                <!-- Garis Tanah -->
+                <rect x="90" y="489" width="820" height="7" rx="3.5" fill="#8B0000"/>
+              </svg>
+            </div>
+
+            <!-- Ornamen Mahkota / Divider Atap Gonjong + Header khusus saat di-export PNG -->
+            <div class="relative z-10 text-center mb-6 pb-4 border-b-2 border-[#D4AF37]/60">
+              <div class="flex items-center justify-center gap-3 mb-2">
+                <span class="h-[2px] flex-1 max-w-[120px] bg-gradient-to-r from-transparent to-[#D4AF37]"></span>
+                <svg class="w-36 sm:w-44 h-12 sm:h-14 drop-shadow-sm" viewBox="0 0 360 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <!-- Atap Gonjong Utama -->
+                  <path d="M180 6 C164 46, 138 62, 106 66 C82 69, 60 52, 44 18 C46 56, 62 78, 86 86 C56 82, 30 64, 10 32 C18 72, 46 94, 88 100 L272 100 C314 94, 342 72, 350 32 C330 64, 304 82, 274 86 C298 78, 314 56, 316 18 C300 52, 278 69, 254 66 C222 62, 196 46, 180 6 Z" fill="#8B0000"/>
+                  <!-- Lis Aksen Emas Gonjong -->
+                  <path d="M180 12 C166 49, 141 66, 109 70 C85 73, 64 57, 49 28 M180 12 C194 49, 219 66, 251 70 C275 73, 296 57, 311 28" stroke="#D4AF37" stroke-width="3" fill="none" stroke-linecap="round"/>
+                  <rect x="86" y="96" width="188" height="6" rx="3" fill="#D4AF37"/>
+                  <!-- Ornamen Puncak Tengah -->
+                  <circle cx="180" cy="78" r="7" fill="#D4AF37"/>
+                  <circle cx="180" cy="78" r="3" fill="#8B0000"/>
+                </svg>
+                <span class="h-[2px] flex-1 max-w-[120px] bg-gradient-to-l from-transparent to-[#D4AF37]"></span>
+              </div>
+              <h3 id="exportTreeTitle" class="font-serif font-bold text-lg sm:text-2xl text-ink">TAMBO &amp; SILSILAH KELUARGA BESAR</h3>
+              <p id="exportTreeSubtitle" class="text-xs text-slate-600 mt-1">Struktur Silsilah Multi-Generasi</p>
+            </div>
+            <!-- Wadah Generasi -->
+            <div id="treeContainer" class="relative z-10 space-y-8"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KOLASE ALBUM ==================== -->
+    <section id="tab-album" class="tab-section hidden space-y-5 fade-in">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif font-bold text-xl sm:text-2xl text-ink flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-blue-100 text-royal flex items-center justify-center text-sm">
+              <i class="fa-regular fa-images"></i>
+            </span>
+            Kolase Album Keluarga
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Unggah kenangan dari perangkat lokal atau Google Drive, unduh foto, serta berikan komentar &amp; emotikon.
+          </p>
+        </div>
+        <button onclick="openPhotoModal()" class="px-4 py-2.5 rounded-xl bg-royal hover:bg-blue-800 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Upload Foto
+        </button>
+      </div>
+
+      <div id="albumGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: TAMBO (BERITA) ==================== -->
+    <section id="tab-tambo" class="tab-section hidden space-y-5 fade-in">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif font-bold text-xl sm:text-2xl text-ink flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-red-100 text-crimson flex items-center justify-center text-sm">
+              <i class="fa-solid fa-scroll"></i>
+            </span>
+            Tambo &amp; Berita Keluarga
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Catatan sejarah, kabar bahagia, undangan pertemuan, dan cerita inspiratif lintas generasi.
+          </p>
+        </div>
+        <button onclick="openNewsModal()" class="px-4 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+          <i class="fa-solid fa-feather-pointed"></i> Tulis Tambo / Berita
+        </button>
+      </div>
+
+      <div id="tamboList" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: ADMIN / KELOLA (KHUSUS HOST) ==================== -->
+    <section id="tab-admin" class="tab-section hidden space-y-6 fade-in">
+      <!-- Banner Admin -->
+      <div class="bg-gradient-to-r from-ink via-slate-800 to-crimson text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+            <i class="fa-solid fa-crown"></i> Panel Sipangka (Host)
+          </div>
+          <h2 class="font-serif font-bold text-xl sm:text-2xl">Admin &amp; Kelola Sistem Keluarga</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">Atur cabang keluarga dinamis, pantau statistik kunjungan, dan lakukan backup data.</p>
+        </div>
+        <button onclick="openBrandModal()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-ink font-bold text-sm transition flex items-center justify-center gap-2 shrink-0">
+          <i class="fa-solid fa-pen-to-square"></i> Edit Identitas Web
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Kelola Cabang Keluarga Dinamis -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-ink flex items-center gap-2">
+                <i class="fa-solid fa-code-branch text-gold"></i> Kelola Cabang Keluarga
+              </h3>
+              <p class="text-xs text-slate-500">Perubahan otomatis menyinkronkan dropdown filter &amp; form anggota.</p>
+            </div>
+          </div>
+          <form onsubmit="handleAddBranch(event)" class="flex gap-2">
+            <input type="text" id="newBranchInput" required placeholder="Nama cabang baru (cth: Cabang Bukittinggi)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold outline-none text-sm" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-gold hover:bg-amber-700 text-white font-semibold text-sm shrink-0 transition">
+              <i class="fa-solid fa-plus mr-1"></i> Tambah
+            </button>
+          </form>
+          <div id="branchManageList" class="divide-y divide-slate-100 max-h-72 overflow-y-auto custom-scroll"></div>
+        </div>
+
+        <!-- Backup Data Web -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <h3 class="font-bold text-lg text-ink flex items-center gap-2">
+              <i class="fa-solid fa-database text-royal"></i> Backup &amp; Pemulihan Data
+            </h3>
+            <p class="text-xs text-slate-500">Unduh seluruh data JSON atau kirimkan backup ke email Host.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-cream border border-amber-200 space-y-2 text-xs text-slate-700">
+            <div class="flex items-center justify-between"><span>Email Tujuan Backup:</span><strong class="text-ink">muhammad03aziz@gmail.com</strong></div>
+            <div class="flex items-center justify-between"><span>Penyimpanan Aktif:</span><strong class="text-emerald-700">Browser LocalStorage</strong></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="downloadBackupJSON()" class="py-3 px-4 rounded-xl bg-royal hover:bg-blue-800 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-arrow-down"></i> Download JSON
+            </button>
+            <button onclick="backupToEmail()" class="py-3 px-4 rounded-xl bg-crimson hover:bg-red-800 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-envelope"></i> Backup ke Email
+            </button>
+          </div>
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Restore dari File JSON</label>
+            <input type="file" accept=".json" onchange="handleRestoreJSON(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-ink hover:file:bg-slate-200" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Rekap Statistik Kunjungan -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-lg text-ink flex items-center gap-2">
+              <i class="fa-solid fa-chart-line text-crimson"></i> Rekap Statistik Kunjungan Web
+            </h3>
+            <p class="text-xs text-slate-500">Riwayat seluruh pengunjung yang masuk sebagai Keluarga (Guest) maupun Sipangka (Host).</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-center">
+              <div id="visitTotalCount" class="text-lg font-extrabold text-royal">0</div>
+              <div class="text-[10px] font-semibold text-slate-600 uppercase">Total Kunjungan</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-center">
+              <div id="visitUniqueCount" class="text-lg font-extrabold text-gold">0</div>
+              <div class="text-[10px] font-semibold text-slate-600 uppercase">Pengunjung Unik</div>
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] font-bold">
+              <tr>
+                <th class="py-3 px-4">No</th>
+                <th class="py-3 px-4">Nama Pengunjung</th>
+                <th class="py-3 px-4">Peran</th>
+                <th class="py-3 px-4">Waktu Masuk</th>
+              </tr>
+            </thead>
+            <tbody id="visitLogTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BAR NAVIGASI BAWAH KHUSUS SMARTPHONE -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+    <div class="flex items-center justify-around h-16 px-1">
+      <button onclick="switchTab('pohon')" data-mnav="pohon" class="mnav-btn flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i class="fa-solid fa-sitemap text-base mb-0.5"></i>
+        <span>Silsilah</span>
+      </button>
+      <button onclick="switchTab('album')" data-mnav="album" class="mnav-btn flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i class="fa-regular fa-images text-base mb-0.5"></i>
+        <span>Album</span>
+      </button>
+      <button onclick="switchTab('tambo')" data-mnav="tambo" class="mnav-btn flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i class="fa-solid fa-scroll text-base mb-0.5"></i>
+        <span>Tambo</span>
+      </button>
+      <button id="mobileAdminNavBtn" onclick="switchTab('admin')" data-mnav="admin" class="mnav-btn hidden flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i class="fa-solid fa-sliders text-base mb-0.5"></i>
+        <span>Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- MODAL EDIT IDENTITAS WEB (KHUSUS HOST) -->
+  <div id="brandModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-ink text-white flex items-center justify-between">
+        <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-400 mr-2"></i> Edit Identitas Web</h3>
+        <button onclick="closeModal('brandModal')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveBrandSettings(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Inisial Logo (maks 3 huruf)</label>
+          <input type="text" id="brandInitialInput" maxlength="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold outline-none text-sm font-bold uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Judul Utama Web</label>
+          <input type="text" id="brandTitleInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Subjudul Web</label>
+          <input type="text" id="brandSubtitleInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-gold outline-none text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('brandModal')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-sm font-semibold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL ANGGOTA KELUARGA -->
+  <div id="memberDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col fade-in">
+      <div id="memberDetailContent" class="overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT ANGGOTA (HOST) -->
+  <div id="memberFormModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col fade-in">
+      <div class="px-5 py-4 bg-crimson text-white flex items-center justify-between shrink-0">
+        <h3 id="memberFormTitle" class="font-bold text-base"><i class="fa-solid fa-user-plus mr-2"></i> Tambah Anggota Keluarga</h3>
+        <button onclick="closeModal('memberFormModal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveMember(event)" class="p-5 space-y-3.5 overflow-y-auto custom-scroll">
+        <input type="hidden" id="memberIdInput" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+            <input type="text" id="memberNameInput" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Generasi ke- *</label>
+            <input type="number" id="memberGenInput" min="1" max="20" required value="1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cabang Keluarga *</label>
+            <select id="memberBranchInput" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-crimson"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
+            <input type="text" id="memberBirthInput" placeholder="Cth: 12 Mei 1985" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pasangan</label>
+            <input type="text" id="memberSpouseInput" placeholder="Cth: Siti Rahma" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kontak Media Sosial</label>
+            <input type="text" id="memberSocialInput" placeholder="WA / IG / FB" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Domisili</label>
+            <input type="text" id="memberDomicileInput" placeholder="Kota / Kabupaten" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">URL Foto Profil (opsional)</label>
+            <input type="text" id="memberPhotoInput" placeholder="https://... atau link Google Drive" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+            <div class="mt-2 flex items-center gap-3">
+              <img id="memberPhotoPreview" src="https://placehold.co/80x80/111827/EAB308?text=ST" alt="Pratinjau Foto Profil" class="w-12 h-12 rounded-full object-cover border-2 border-amber-300 shrink-0" />
+              <div class="flex-1">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Atau upload foto profil dari HP/PC:</label>
+                <input type="file" id="memberPhotoFileInput" accept="image/*" onchange="handleMemberPhotoUpload(event)" class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200" />
+              </div>
+              <button type="button" onclick="clearMemberPhoto()" title="Hapus Foto Profil" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-crimson text-[11px] font-semibold shrink-0">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('memberFormModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-crimson hover:bg-red-800 text-white text-sm font-semibold">Simpan Anggota</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL UPLOAD FOTO ALBUM -->
+  <div id="photoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-royal text-white flex items-center justify-between">
+        <h3 class="font-bold text-base"><i class="fa-solid fa-cloud-arrow-up mr-2"></i> Upload Foto ke Album</h3>
+        <button onclick="closeModal('photoModal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="savePhoto(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Judul / Keterangan Foto *</label>
+          <input type="text" id="photoCaptionInput" required placeholder="Cth: Halal Bihalal 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-royal" />
+        </div>
+        <!-- Sumber Foto -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-2">Sumber Foto</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="srcLocalBtn" onclick="switchPhotoSource('local')" class="py-2 rounded-xl border text-xs font-semibold bg-blue-50 border-royal text-royal">
+              <i class="fa-solid fa-mobile-screen mr-1"></i> File Lokal HP/PC
+            </button>
+            <button type="button" id="srcDriveBtn" onclick="switchPhotoSource('drive')" class="py-2 rounded-xl border text-xs font-semibold bg-white border-slate-300 text-slate-600">
+              <i class="fa-brands fa-google-drive mr-1"></i> Link Google Drive
+            </button>
+          </div>
+        </div>
+        <div id="photoLocalWrap">
+          <input type="file" id="photoFileInput" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-royal hover:file:bg-blue-100" />
+        </div>
+        <div id="photoDriveWrap" class="hidden">
+          <input type="url" id="photoDriveInput" placeholder="Tempel link share Google Drive..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-royal" />
+          <p class="text-[11px] text-slate-500 mt-1">Pastikan akses file Google Drive diatur ke "Siapa saja yang memiliki link".</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('photoModal')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-royal hover:bg-blue-800 text-white text-sm font-semibold">Unggah Sekarang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TULIS BERITA / TAMBO -->
+  <div id="newsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 bg-crimson text-white flex items-center justify-between">
+        <h3 class="font-bold text-base"><i class="fa-solid fa-feather-pointed mr-2"></i> Tulis Tambo / Berita Baru</h3>
+        <button onclick="closeModal('newsModal')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveNews(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Judul Berita / Tambo *</label>
+          <input type="text" id="newsTitleInput" required placeholder="Cth: Jadwal Pertemuan Besar Keluarga" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Isi Cerita / Berita *</label>
+          <textarea id="newsContentInput" rows="5" required placeholder="Tuliskan kisah, pengumuman, atau tambo keluarga..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-crimson"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('newsModal')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-sm font-semibold">Publikasikan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS (Pengganti confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6 text-center fade-in">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-crimson flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h4 class="font-bold text-lg text-ink mb-1">Konfirmasi Hapus</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600 mb-5">Apakah Anda yakin ingin menghapus data ini?</p>
+      <div class="flex gap-2 justify-center">
+        <button onclick="closeModal('confirmModal')" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">Batal</button>
+        <button id="confirmYesBtn" class="flex-1 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-sm font-semibold">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & DATA DEFAULT ====================
+    const STORAGE_KEY = 'tambo_silsilah_app_v1';
+    const HOST_PASSWORD = 'Turawan1998';
+    const BACKUP_EMAIL = 'muhammad03aziz@gmail.com';
+    const EMOJIS = ['❤️', '👏', '😊', '🙏'];
+
+    const defaultData = {
+      brand: {
+        initial: 'ST',
+        title: 'TAMBO & SILSILAH KELUARGA BESAR',
+        subtitle: 'Merawat Sejarah, Mempererat Tali Persaudaraan'
+      },
+      branches: [
+        'Cabang Induk (Asal)',
+        'Cabang Padang',
+        'Cabang Bukittinggi',
+        'Cabang Rantau Jakarta'
+      ],
+      members: [
+        { id: 'm1', name: 'Datuk Turawan', gen: 1, branch: 'Cabang Induk (Asal)', birth: '1920', spouse: 'Siti Aminah', social: '-', domicile: 'Sumatera Barat', photo: '', reactions: { '❤️': 2, '👏': 1, '😊': 0, '🙏': 3 }, comments: [{ user: 'Muhammad Aziz', text: 'Al-Fatihah untuk Datuk.', time: '15 Des 2026' }] },
+        { id: 'm2', name: 'H. Muhammad Nur', gen: 2, branch: 'Cabang Padang', birth: '14 Maret 1945', spouse: 'Hj. Rahmawati', social: 'WA: 0812-0000-0001', domicile: 'Padang', photo: '', reactions: { '❤️': 1, '👏': 0, '😊': 1, '🙏': 2 }, comments: [] },
+        { id: 'm3', name: 'Hj. Fatimah', gen: 2, branch: 'Cabang Bukittinggi', birth: '02 Agustus 1948', spouse: 'H. Ismail', social: '-', domicile: 'Bukittinggi', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] },
+        { id: 'm4', name: 'Ir. Ahmad Fauzi', gen: 3, branch: 'Cabang Rantau Jakarta', birth: '21 Juni 1972', spouse: 'Dewi Lestari', social: 'IG: @ahmadfauzi', domicile: 'Jakarta Selatan', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] },
+        { id: 'm5', name: 'Dr. Rina Safitri', gen: 3, branch: 'Cabang Padang', birth: '09 November 1975', spouse: 'Hendra Wijaya', social: 'IG: @rinasafitri', domicile: 'Padang', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] },
+        { id: 'm6', name: 'Muhammad Aziz', gen: 4, branch: 'Cabang Padang', birth: '03 Mei 1998', spouse: '-', social: 'Email: muhammad03aziz@gmail.com', domicile: 'Padang', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] },
+        { id: 'm7', name: 'Nadia Putri', gen: 4, branch: 'Cabang Rantau Jakarta', birth: '17 Agustus 2001', spouse: '-', social: 'IG: @nadiaputri', domicile: 'Depok', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] },
+        { id: 'm8', name: 'Rayyan Alfatih', gen: 5, branch: 'Cabang Rantau Jakarta', birth: '12 Januari 2023', spouse: '-', social: '-', domicile: 'Depok', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] },
+        { id: 'm9', name: 'Aisyah Humaira', gen: 6, branch: 'Cabang Padang', birth: '05 Oktober 2025', spouse: '-', social: '-', domicile: 'Padang', photo: '', reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 }, comments: [] }
+      ],
+      photos: [
+        {
+          id: 'p1',
+          caption: 'Pertemuan Besar & Halal Bihalal Keluarga (Sampel)',
+          url: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=900&q=80',
+          author: 'Sipangka (Host)',
+          date: '10 Desember 2026',
+          sourceType: 'url',
+          reactions: { '❤️': 4, '👏': 2, '😊': 1, '🙏': 3 },
+          comments: [{ user: 'Muhammad Aziz', text: 'MasyaAllah, semoga keluarga selalu kompak!', time: '10 Des 2026' }]
+        },
+        {
+          id: 'p2',
+          caption: 'Foto Kenangan Rumah Gadang Asal (Sampel)',
+          url: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=900&q=80',
+          author: 'Sipangka (Host)',
+          date: '02 Desember 2026',
+          sourceType: 'url',
+          reactions: { '❤️': 6, '👏': 1, '😊': 0, '🙏': 5 },
+          comments: []
+        }
+      ],
+      tambo: [
+        {
+          id: 't1',
+          title: 'Sejarah Singkat Pendirian Silsilah Keluarga Besar',
+          content: 'Tambo digital ini dibuat sebagai jembatan penghubung antar generasi, mulai dari generasi pertama hingga cicit dan keturunan di perantauan. Setiap anggota dipersilakan berbagi foto kenangan, kabar bahagia, maupun cerita masa lalu agar tidak lekang oleh waktu.',
+          author: 'Sipangka (Host)',
+          date: '15 Desember 2026',
+          reactions: { '❤️': 5, '👏': 3, '😊': 2, '🙏': 6 },
+          comments: [{ user: 'Rina Safitri', text: 'Ide yang sangat bagus untuk anak cucu kita nanti.', time: '16 Des 2026' }]
+        }
+      ],
+      visits: []
+    };
+
+    let appData = loadData();
+    let currentUser = { role: null, name: '' };
+    let currentTab = 'pohon';
+    let treeZoom = 1;
+    let photoSourceMode = 'local';
+    let confirmCallback = null;
+
+    // ==================== STORAGE HELPERS ====================
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast('Penyimpanan browser penuh. Gunakan link Google Drive untuk foto besar.', 'error');
+      }
+    }
+
+    // ==================== UTILITAS ====================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-ink text-white border-gold',
+        error: 'bg-crimson text-white border-red-300',
+        info: 'bg-royal text-white border-blue-300'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3400);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function askConfirm(message, onYes) {
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onYes;
+      document.getElementById('confirmYesBtn').onclick = () => {
+        closeModal('confirmModal');
+        if (confirmCallback) confirmCallback();
+      };
+      openModal('confirmModal');
+    }
+
+    function convertDriveLink(url) {
+      if (!url) return '';
+      const trimmed = url.trim();
+      const match = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://lh3.googleusercontent.com/d/${match[1]}=w1000`;
+      }
+      return trimmed;
+    }
+
+    function getAvatarFallback(name) {
+      const initials = (name || 'K').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+      return `https://placehold.co/200x200/111827/EAB308?text=${encodeURIComponent(initials)}`;
+    }
+
+    // ==================== LOGIN & PERAN ====================
+    function openLoginModal() {
+      openModal('loginModal');
+    }
+
+    function switchLoginMode(mode) {
+      const gBtn = document.getElementById('tabGuestBtn');
+      const hBtn = document.getElementById('tabHostBtn');
+      const gForm = document.getElementById('guestLoginForm');
+      const hForm = document.getElementById('hostLoginForm');
+      if (mode === 'guest') {
+        gBtn.className = 'py-2.5 px-3 rounded-lg text-sm font-semibold transition-all bg-white text-royal shadow-sm';
+        hBtn.className = 'py-2.5 px-3 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-ink';
+        gForm.classList.remove('hidden');
+        hForm.classList.add('hidden');
+      } else {
+        hBtn.className = 'py-2.5 px-3 rounded-lg text-sm font-semibold transition-all bg-white text-crimson shadow-sm';
+        gBtn.className = 'py-2.5 px-3 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-ink';
+        hForm.classList.remove('hidden');
+        gForm.classList.add('hidden');
+      }
+    }
+
+    function toggleHostPassword() {
+      const inp = document.getElementById('hostPasswordInput');
+      const icon = document.getElementById('hostPwIcon');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash';
+      } else {
+        inp.type = 'password';
+        icon.className = 'fa-regular fa-eye';
+      }
+    }
+
+    function logVisit(name, role) {
+      const now = new Date();
+      const timeStr = now.toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      appData.visits.unshift({ name, role, time: timeStr });
+      saveData();
+    }
+
+    function handleGuestLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('guestNameInput').value.trim();
+      if (!name) return;
+      currentUser = { role: 'guest', name };
+      logVisit(name, 'Guest (Keluarga)');
+      closeModal('loginModal');
+      applyRoleUI();
+      showToast(`Selamat datang, ${name}!`, 'info');
+    }
+
+    function handleHostLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById('hostPasswordInput').value;
+      if (pw !== HOST_PASSWORD) {
+        showToast('Password Sipangka (Host) salah!', 'error');
+        return;
+      }
+      currentUser = { role: 'host', name: 'Sipangka (Host)' };
+      logVisit('Sipangka (Host)', 'Host (Admin)');
+      document.getElementById('hostPasswordInput').value = '';
+      closeModal('loginModal');
+      applyRoleUI();
+      showToast('Login berhasil sebagai Sipangka (Host)!', 'success');
+    }
+
+    function applyRoleUI() {
+      const isHost = currentUser.role === 'host';
+      document.getElementById('userNameDisplay').textContent = currentUser.name || 'Pengunjung';
+      const dot = document.getElementById('userRoleDot');
+      dot.className = isHost ? 'w-2 h-2 rounded-full bg-crimson' : 'w-2 h-2 rounded-full bg-royal';
+
+      // Tombol Edit Identitas
+      const editBtn = document.getElementById('editBrandBtn');
+      editBtn.classList.toggle('hidden', !isHost);
+      editBtn.classList.toggle('flex', isHost);
+
+      // Aksi Pohon Host
+      const hostTreeActions = document.getElementById('hostTreeActions');
+      hostTreeActions.classList.toggle('hidden', !isHost);
+      hostTreeActions.classList.toggle('flex', isHost);
+
+      // Nav Admin
+      const dAdmin = document.getElementById('desktopAdminNavBtn');
+      dAdmin.classList.toggle('hidden', !isHost);
+      dAdmin.classList.toggle('flex', isHost);
+
+      const mAdmin = document.getElementById('mobileAdminNavBtn');
+      mAdmin.classList.toggle('hidden', !isHost);
+      mAdmin.classList.toggle('flex', isHost);
+
+      if (!isHost && currentTab === 'admin') {
+        switchTab('pohon');
+      } else {
+        renderAll();
+      }
+    }
+
+    // ==================== NAVIGASI TAB ====================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.nav === tab;
+        b.className = `nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 ${
+          active ? 'bg-ink text-amber-300 shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'
+        } ${b.dataset.nav === 'admin' && currentUser.role !== 'host' ? 'hidden' : ''}`;
+      });
+
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        const active = b.dataset.mnav === tab;
+        b.className = `mnav-btn flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold ${
+          active ? 'text-crimson' : 'text-slate-500'
+        } ${b.dataset.mnav === 'admin' && currentUser.role !== 'host' ? 'hidden' : ''}`;
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== IDENTITAS WEB (BRAND) ====================
+    function renderBrand() {
+      const { initial, title, subtitle } = appData.brand;
+      document.getElementById('headerLogoBadge').textContent = initial;
+      document.getElementById('headerTitle').textContent = title;
+      document.getElementById('headerSubtitle').textContent = subtitle;
+      document.getElementById('loginLogoBadge').textContent = initial;
+      document.getElementById('loginTitle').textContent = title;
+      document.getElementById('loginSubtitle').textContent = subtitle;
+      document.getElementById('exportTreeTitle').textContent = title;
+      document.getElementById('exportTreeSubtitle').textContent = subtitle;
+      document.title = title;
+    }
+
+    function openBrandModal() {
+      document.getElementById('brandInitialInput').value = appData.brand.initial;
+      document.getElementById('brandTitleInput').value = appData.brand.title;
+      document.getElementById('brandSubtitleInput').value = appData.brand.subtitle;
+      openModal('brandModal');
+    }
+
+    function saveBrandSettings(e) {
+      e.preventDefault();
+      appData.brand.initial = document.getElementById('brandInitialInput').value.trim().toUpperCase() || 'ST';
+      appData.brand.title = document.getElementById('brandTitleInput').value.trim();
+      appData.brand.subtitle = document.getElementById('brandSubtitleInput').value.trim();
+      saveData();
+      renderBrand();
+      closeModal('brandModal');
+      showToast('Identitas web berhasil diperbarui!');
+    }
+
+    // ==================== CABANG KELUARGA DINAMIS ====================
+    function syncBranchDropdowns() {
+      const filterSel = document.getElementById('branchFilterSelect');
+      const prevVal = filterSel.value;
+      filterSel.innerHTML = `<option value="ALL">Semua Cabang Keluarga</option>` +
+        appData.branches.map(b => `<option value="${b}">${b}</option>`).join('');
+      if (appData.branches.includes(prevVal)) filterSel.value = prevVal;
+
+      const formSel = document.getElementById('memberBranchInput');
+      formSel.innerHTML = appData.branches.map(b => `<option value="${b}">${b}</option>`).join('');
+    }
+
+    function renderBranchManageList() {
+      const list = document.getElementById('branchManageList');
+      if (!appData.branches.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Belum ada cabang keluarga.</p>`;
+        return;
+      }
+      list.innerHTML = appData.branches.map((b, idx) => `
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <span class="text-sm font-medium text-ink"><i class="fa-solid fa-folder-tree text-gold mr-2 text-xs"></i>${b}</span>
+          <button onclick="deleteBranch(${idx})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-crimson text-xs font-semibold transition">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function handleAddBranch(e) {
+      e.preventDefault();
+      const inp = document.getElementById('newBranchInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (appData.branches.includes(name)) {
+        showToast('Cabang keluarga tersebut sudah ada!', 'error');
+        return;
+      }
+      appData.branches.push(name);
+      inp.value = '';
+      saveData();
+      syncBranchDropdowns();
+      renderBranchManageList();
+      renderTree();
+      showToast('Cabang keluarga berhasil ditambahkan!');
+    }
+
+    function deleteBranch(idx) {
+      if (appData.branches.length <= 1) {
+        showToast('Minimal harus ada 1 cabang keluarga.', 'error');
+        return;
+      }
+      const name = appData.branches[idx];
+      askConfirm(`Hapus cabang "${name}"?`, () => {
+        appData.branches.splice(idx, 1);
+        saveData();
+        syncBranchDropdowns();
+        renderBranchManageList();
+        renderTree();
+        showToast('Cabang keluarga dihapus.', 'info');
+      });
+    }
+
+    // ==================== POHON KELUARGA ====================
+    function adjustZoom(delta) {
+      treeZoom = Math.min(1.5, Math.max(0.5, Number((treeZoom + delta).toFixed(2))));
+      document.getElementById('treeCaptureArea').style.transform = `scale(${treeZoom})`;
+      document.getElementById('zoomLabel').textContent = Math.round(treeZoom * 100) + '%';
+    }
+
+    function resetZoom() {
+      treeZoom = 1;
+      document.getElementById('treeCaptureArea').style.transform = 'scale(1)';
+      document.getElementById('zoomLabel').textContent = '100%';
+    }
+
+    function openMemberModal(id = '') {
+      syncBranchDropdowns();
+      const formTitle = document.getElementById('memberFormTitle');
+      if (id) {
+        const m = appData.members.find(x => x.id === id);
+        if (!m) return;
+        formTitle.innerHTML = '<i class="fa-solid fa-pen mr-2"></i> Edit Anggota Keluarga';
+        document.getElementById('memberIdInput').value = m.id;
+        document.getElementById('memberNameInput').value = m.name || '';
+        document.getElementById('memberGenInput').value = m.gen || 1;
+        document.getElementById('memberBranchInput').value = m.branch || appData.branches[0];
+        document.getElementById('memberBirthInput').value = m.birth || '';
+        document.getElementById('memberSpouseInput').value = m.spouse || '';
+        document.getElementById('memberSocialInput').value = m.social || '';
+        document.getElementById('memberDomicileInput').value = m.domicile || '';
+        document.getElementById('memberPhotoInput').value = m.photo || '';
+        document.getElementById('memberPhotoFileInput').value = '';
+        document.getElementById('memberPhotoPreview').src = m.photo ? convertDriveLink(m.photo) : getAvatarFallback(m.name);
+      } else {
+        formTitle.innerHTML = '<i class="fa-solid fa-user-plus mr-2"></i> Tambah Anggota Keluarga';
+        document.getElementById('memberIdInput').value = '';
+        document.getElementById('memberNameInput').value = '';
+        document.getElementById('memberGenInput').value = 1;
+        document.getElementById('memberBirthInput').value = '';
+        document.getElementById('memberSpouseInput').value = '';
+        document.getElementById('memberSocialInput').value = '';
+        document.getElementById('memberDomicileInput').value = '';
+        document.getElementById('memberPhotoInput').value = '';
+        document.getElementById('memberPhotoFileInput').value = '';
+        document.getElementById('memberPhotoPreview').src = getAvatarFallback('ST');
+      }
+      openModal('memberFormModal');
+    }
+
+    function handleMemberPhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('memberPhotoInput').value = reader.result;
+        document.getElementById('memberPhotoPreview').src = reader.result;
+        showToast('Foto profil berhasil dimuat!', 'info');
+      };
+      reader.onerror = () => showToast('Gagal membaca file foto profil.', 'error');
+      reader.readAsDataURL(file);
+    }
+
+    function clearMemberPhoto() {
+      document.getElementById('memberPhotoInput').value = '';
+      document.getElementById('memberPhotoFileInput').value = '';
+      const name = document.getElementById('memberNameInput').value.trim() || 'ST';
+      document.getElementById('memberPhotoPreview').src = getAvatarFallback(name);
+    }
+
+    function resetMemberReactions(memberId) {
+      const m = appData.members.find(x => x.id === memberId);
+      if (!m) return;
+      askConfirm(`Reset semua reaksi emotikon pada profil "${m.name}" menjadi 0?`, () => {
+        m.reactions = { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 };
+        saveData();
+        renderTree();
+        openMemberDetail(memberId);
+        showToast('Reaksi emotikon berhasil direset.', 'info');
+      });
+    }
+
+    function deleteMember(id) {
+      const m = appData.members.find(x => x.id === id);
+      if (!m) return;
+      askConfirm(`Hapus "${m.name}" dari pohon silsilah?`, () => {
+        appData.members = appData.members.filter(x => x.id !== id);
+        saveData();
+        renderTree();
+        showToast('Anggota keluarga berhasil dihapus.', 'info');
+      });
+    }
+
+    async function downloadTreePNG() {
+      const area = document.getElementById('treeCaptureArea');
+      const prevTransform = area.style.transform;
+      area.style.transform = 'scale(1)';
+      showToast('Menyiapkan gambar pohon silsilah...', 'info');
+      try {
+        const canvas = await html2canvas(area, {
+          backgroundColor: '#FAF9F6',
+          scale: 2,
+          useCORS: true
+        });
+        const link = document.createElement('a');
+        link.download = `pohon-silsilah-${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Pohon silsilah PNG berhasil diunduh!');
+      } catch (err) {
+        showToast('Gagal mengunduh gambar pohon silsilah.', 'error');
+      } finally {
+        area.style.transform = prevTransform;
+      }
+    }
+
+    // Pastikan struktur reaksi & komentar selalu ada pada data anggota lama
+    function ensureMemberSocial(m) {
+      if (!m.reactions) m.reactions = { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 };
+      if (!Array.isArray(m.comments)) m.comments = [];
+      return m;
+    }
+
+    function reactMember(id, emoji, fromDetail = false) {
+      const m = appData.members.find(x => x.id === id);
+      if (!m) return;
+      ensureMemberSocial(m);
+      m.reactions[emoji] = (m.reactions[emoji] || 0) + 1;
+      saveData();
+      renderTree();
+      if (fromDetail) openMemberDetail(id);
+    }
+
+    function commentMember(e, id) {
+      e.preventDefault();
+      const inp = document.getElementById(`mcomment_${id}`);
+      const text = inp.value.trim();
+      if (!text) return;
+      const m = appData.members.find(x => x.id === id);
+      if (!m) return;
+      ensureMemberSocial(m);
+      m.comments.push({
+        user: currentUser.role === 'host' ? 'Host' : (currentUser.name || 'Guest'),
+        text,
+        time: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+      });
+      saveData();
+      renderTree();
+      openMemberDetail(id);
+      showToast('Komentar berhasil dikirim!', 'success');
+    }
+
+    function deleteMemberComment(memberId, commentIdx) {
+      const m = appData.members.find(x => x.id === memberId);
+      if (!m || !Array.isArray(m.comments)) return;
+      askConfirm('Hapus komentar ini?', () => {
+        m.comments.splice(commentIdx, 1);
+        saveData();
+        renderTree();
+        openMemberDetail(memberId);
+        showToast('Komentar berhasil dihapus.', 'info');
+      });
+    }
+
+    function renderTree() {
+      syncBranchDropdowns();
+      const search = document.getElementById('treeSearchInput').value.toLowerCase().trim();
+      const branch = document.getElementById('branchFilterSelect').value;
+
+      const filtered = appData.members.filter(m => {
+        const matchBranch = branch === 'ALL' || m.branch === branch;
+        const matchSearch = !search || m.name.toLowerCase().includes(search) || (m.domicile || '').toLowerCase().includes(search);
+        return matchBranch && matchSearch;
+      });
+
+      // Update statistik ringkas
+      const maxGen = appData.members.reduce((max, m) => Math.max(max, Number(m.gen) || 1), 0);
+      document.getElementById('statTotalMembers').textContent = appData.members.length;
+      document.getElementById('statTotalGen').textContent = maxGen;
+      document.getElementById('statTotalBranches').textContent = appData.branches.length;
+      document.getElementById('statTotalPhotos').textContent = appData.photos.length;
+      document.getElementById('treeFilterSummary').textContent = branch === 'ALL' ? `Menampilkan ${filtered.length} anggota` : `Filter: ${branch} (${filtered.length})`;
+
+      const container = document.getElementById('treeContainer');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-500 text-sm">Tidak ada anggota keluarga yang cocok dengan filter.</div>`;
+        return;
+      }
+
+      // Kelompokkan per generasi
+      const groups = {};
+      filtered.forEach(m => {
+        const g = Number(m.gen) || 1;
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(m);
+      });
+
+      const genKeys = Object.keys(groups).map(Number).sort((a, b) => a - b);
+      const isHost = currentUser.role === 'host';
+
+      container.innerHTML = genKeys.map((g, gIdx) => `
+        <div class="${gIdx > 0 ? 'tree-gen-line pt-1' : ''}">
+          <div class="flex justify-center mb-3">
+            <span class="px-4 py-1 rounded-full bg-ink text-amber-300 text-xs font-bold tracking-wider uppercase shadow">
+              Generasi ke-${g}
+            </span>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3.5 sm:gap-5">
+            ${groups[g].map(raw => {
+              const m = ensureMemberSocial(raw);
+              return `
+              <div onclick="openMemberDetail('${m.id}')" class="group cursor-pointer bg-white w-52 sm:w-56 rounded-2xl p-3.5 border-2 border-slate-200 hover:border-gold shadow-sm hover:shadow-lg transition-all text-center relative">
+                <img src="${m.photo ? convertDriveLink(m.photo) : getAvatarFallback(m.name)}" onerror="this.src='${getAvatarFallback(m.name)}'" alt="${m.name}" class="w-16 h-16 rounded-full object-cover mx-auto border-2 border-amber-300 shadow-sm mb-2.5" />
+                <h4 class="font-bold text-sm text-ink leading-snug group-hover:text-crimson transition">${m.name}</h4>
+                <p class="text-[11px] font-semibold text-royal mt-1 truncate">${m.branch}</p>
+                <p class="text-[10px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-location-dot mr-1 text-gold"></i>${m.domicile || '-'}</p>
+                <!-- Baris Reaksi Emotikon & Komentar -->
+                <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-center gap-1" onclick="event.stopPropagation()">
+                  ${EMOJIS.map(em => `
+                    <button type="button" onclick="reactMember('${m.id}', '${em}')" title="Kirim ${em}" class="px-1.5 py-0.5 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-[10px] font-semibold transition flex items-center gap-0.5">
+                      <span>${em}</span><span class="text-slate-600">${m.reactions[em] || 0}</span>
+                    </button>
+                  `).join('')}
+                  <button type="button" onclick="openMemberDetail('${m.id}', true)" title="Lihat & Tambah Komentar" class="px-1.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-royal text-[10px] font-bold transition flex items-center gap-0.5">
+                    <span>💬</span><span>${m.comments.length}</span>
+                  </button>
+                </div>
+                ${isHost ? `
+                  <div class="mt-2 pt-2 border-t border-slate-100 flex justify-center gap-1.5" onclick="event.stopPropagation()">
+                    <button onclick="openMemberModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10px] font-bold"><i class="fa-solid fa-pen"></i> Edit</button>
+                    <button onclick="deleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-crimson text-[10px] font-bold"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openMemberDetail(id, focusComment = false) {
+      const m = appData.members.find(x => x.id === id);
+      if (!m) return;
+      ensureMemberSocial(m);
+      const isHost = currentUser.role === 'host';
+      const content = document.getElementById('memberDetailContent');
+      content.innerHTML = `
+        <div class="relative bg-gradient-to-br from-crimson to-red-900 text-white p-6 text-center">
+          <button onclick="closeModal('memberDetailModal')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <img src="${m.photo ? convertDriveLink(m.photo) : getAvatarFallback(m.name)}" onerror="this.src='${getAvatarFallback(m.name)}'" alt="${m.name}" class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-amber-300 shadow-lg mb-3" />
+          <h3 class="font-serif font-bold text-xl leading-snug">${m.name}</h3>
+          <p class="text-xs text-amber-200 font-semibold mt-1">Generasi ke-${m.gen} &bull; ${m.branch}</p>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-cream rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5"><i class="fa-regular fa-calendar mr-1 text-gold"></i>Tanggal Lahir</div>
+              <div class="font-bold text-ink">${m.birth || '-'}</div>
+            </div>
+            <div class="bg-cream rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5"><i class="fa-solid fa-heart mr-1 text-crimson"></i>Pasangan</div>
+              <div class="font-bold text-ink">${m.spouse || '-'}</div>
+            </div>
+            <div class="bg-cream rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5"><i class="fa-solid fa-location-dot mr-1 text-gold"></i>Domisili</div>
+              <div class="font-bold text-ink">${m.domicile || '-'}</div>
+            </div>
+            <div class="bg-cream rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5"><i class="fa-solid fa-share-nodes mr-1 text-royal"></i>Sosial Media</div>
+              <div class="font-bold text-ink break-words">${m.social || '-'}</div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <div class="text-xs font-bold text-slate-600">Kirim Reaksi Emotikon</div>
+              ${isHost ? `
+                <button type="button" onclick="resetMemberReactions('${m.id}')" class="px-2 py-0.5 rounded-lg bg-red-50 hover:bg-red-100 text-crimson text-[10px] font-bold transition">
+                  <i class="fa-solid fa-rotate-left mr-1"></i>Reset Emotikon
+                </button>
+              ` : ''}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${EMOJIS.map(em => `
+                <button type="button" onclick="reactMember('${m.id}', '${em}', true)" class="px-3 py-1.5 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-xs font-semibold transition flex items-center gap-1">
+                  <span>${em}</span><span class="text-slate-700">${m.reactions[em] || 0}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
+            <div class="text-xs font-bold text-slate-600">Komentar (${m.comments.length})</div>
+            <div class="space-y-2 max-h-40 overflow-y-auto custom-scroll pr-1">
+              ${m.comments.length ? m.comments.map((c, idx) => `
+                <div class="bg-cream rounded-xl px-3 py-2 text-xs flex items-start justify-between gap-2 border border-slate-100">
+                  <div>
+                    <strong class="text-ink">${c.user}</strong>
+                    <span class="text-[10px] text-slate-400 ml-1">${c.time || ''}</span>
+                    <p class="text-slate-700 mt-0.5">${c.text}</p>
+                  </div>
+                  ${isHost ? `
+                    <button type="button" onclick="deleteMemberComment('${m.id}', ${idx})" title="Hapus Komentar" class="text-crimson hover:text-red-800 p-1 shrink-0">
+                      <i class="fa-solid fa-trash text-[11px]"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              `).join('') : `<p class="text-xs text-slate-400 italic">Belum ada komentar. Jadilah yang pertama!</p>`}
+            </div>
+            <form onsubmit="commentMember(event, '${m.id}')" class="flex gap-2 pt-1">
+              <input id="mcomment_${m.id}" type="text" required placeholder="Tulis komentar atau doa..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:border-royal" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-royal hover:bg-blue-800 text-white text-xs font-semibold transition">Kirim</button>
+            </form>
+          </div>
+
+          ${isHost ? `
+            <div class="pt-3 border-t border-slate-100 flex gap-2">
+              <button type="button" onclick="closeModal('memberDetailModal'); openMemberModal('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                <i class="fa-solid fa-pen mr-1"></i> Edit Data
+              </button>
+              <button type="button" onclick="closeModal('memberDetailModal'); deleteMember('${m.id}')" class="flex-1 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-xs font-bold transition">
+                <i class="fa-solid fa-trash mr-1"></i> Hapus Anggota
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      openModal('memberDetailModal');
+      if (focusComment) {
+        setTimeout(() => {
+          const inp = document.getElementById(`mcomment_${m.id}`);
+          if (inp) inp.focus();
+        }, 120);
+      }
+    }
+
+    function openPhotoModal() {
+      document.getElementById('photoCaptionInput').value = '';
+      document.getElementById('photoFileInput').value = '';
+      document.getElementById('photoDriveInput').value = '';
+      switchPhotoSource('local');
+      openModal('photoModal');
+    }
+
+    function switchPhotoSource(mode) {
+      photoSourceMode = mode;
+      const localBtn = document.getElementById('srcLocalBtn');
+      const driveBtn = document.getElementById('srcDriveBtn');
+      const localWrap = document.getElementById('photoLocalWrap');
+      const driveWrap = document.getElementById('photoDriveWrap');
+      if (mode === 'local') {
+        localBtn.className = 'py-2 rounded-xl border text-xs font-semibold bg-blue-50 border-royal text-royal';
+        driveBtn.className = 'py-2 rounded-xl border text-xs font-semibold bg-white border-slate-300 text-slate-600';
+        localWrap.classList.remove('hidden');
+        driveWrap.classList.add('hidden');
+      } else {
+        driveBtn.className = 'py-2 rounded-xl border text-xs font-semibold bg-blue-50 border-royal text-royal';
+        localBtn.className = 'py-2 rounded-xl border text-xs font-semibold bg-white border-slate-300 text-slate-600';
+        driveWrap.classList.remove('hidden');
+        localWrap.classList.add('hidden');
+      }
+    }
+
+    function savePhoto(e) {
+      e.preventDefault();
+      const caption = document.getElementById('photoCaptionInput').value.trim();
+      if (!caption) return;
+      const addPhotoRecord = (url, sourceType) => {
+        appData.photos.unshift({
+          id: 'p_' + Date.now(),
+          caption,
+          url,
+          author: currentUser.name || 'Guest',
+          date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
+          sourceType,
+          reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 },
+          comments: []
+        });
+        saveData();
+        closeModal('photoModal');
+        renderAlbum();
+        renderTree();
+        showToast('Foto berhasil diunggah ke album!');
+      };
+
+      if (photoSourceMode === 'drive') {
+        const rawUrl = document.getElementById('photoDriveInput').value.trim();
+        if (!rawUrl) {
+          showToast('Silakan tempel link Google Drive terlebih dahulu.', 'error');
+          return;
+        }
+        addPhotoRecord(convertDriveLink(rawUrl), 'drive');
+      } else {
+        const file = document.getElementById('photoFileInput').files[0];
+        if (!file) {
+          showToast('Silakan pilih file foto dari perangkat.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => addPhotoRecord(reader.result, 'local');
+        reader.onerror = () => showToast('Gagal membaca file foto.', 'error');
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function downloadPhoto(url, caption) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (caption || 'foto-keluarga').replace(/\s+/g, '-') + '.jpg';
+      a.target = '_blank';
+      a.click();
+      showToast('Mengunduh foto...', 'info');
+    }
+
+    function reactPhoto(id, emoji) {
+      const p = appData.photos.find(x => x.id === id);
+      if (!p) return;
+      p.reactions[emoji] = (p.reactions[emoji] || 0) + 1;
+      saveData();
+      renderAlbum();
+    }
+
+    function commentPhoto(e, id) {
+      e.preventDefault();
+      const inp = document.getElementById(`pcomment_${id}`);
+      const text = inp.value.trim();
+      if (!text) return;
+      const p = appData.photos.find(x => x.id === id);
+      p.comments.push({
+        user: currentUser.name || 'Guest',
+        text,
+        time: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+      });
+      saveData();
+      renderAlbum();
+    }
+
+    function deletePhoto(id) {
+      askConfirm('Hapus foto ini dari kolase album?', () => {
+        appData.photos = appData.photos.filter(x => x.id !== id);
+        saveData();
+        renderAlbum();
+        showToast('Foto berhasil dihapus.', 'info');
+      });
+    }
+
+    function renderAlbum() {
+      const grid = document.getElementById('albumGrid');
+      const isHost = currentUser.role === 'host';
+      if (!appData.photos.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-500 border border-slate-200">Belum ada foto di album. Klik tombol Upload Foto untuk menambahkan.</div>`;
+        return;
+      }
+      grid.innerHTML = appData.photos.map(p => `
+        <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+            <img src="${p.url}" onerror="this.src='https://placehold.co/600x450/FAF9F6/111827?text=Foto+Keluarga'" alt="${p.caption}" class="w-full h-full object-cover" />
+            <div class="absolute top-2.5 right-2.5 flex gap-1.5">
+              <button onclick="downloadPhoto('${p.url}', '${p.caption.replace(/'/g, '')}')" title="Unduh Foto" class="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-royal shadow flex items-center justify-center text-xs">
+                <i class="fa-solid fa-download"></i>
+              </button>
+              ${isHost ? `
+                <button onclick="deletePhoto('${p.id}')" title="Hapus Foto" class="w-8 h-8 rounded-full bg-crimson hover:bg-red-800 text-white shadow flex items-center justify-center text-xs">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+          <div class="p-4 flex-1 flex flex-col gap-3">
+            <div>
+              <h3 class="font-bold text-sm text-ink leading-snug">${p.caption}</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-regular fa-user mr-1"></i>${p.author} &bull; ${p.date}</p>
+            </div>
+            <!-- Emotikon -->
+            <div class="flex flex-wrap gap-1.5">
+              ${EMOJIS.map(em => `
+                <button onclick="reactPhoto('${p.id}', '${em}')" class="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-xs font-semibold transition">
+                  ${em} <span class="text-slate-600">${p.reactions[em] || 0}</span>
+                </button>
+              `).join('')}
+            </div>
+            <!-- Komentar -->
+            <div class="space-y-1.5 max-h-24 overflow-y-auto custom-scroll border-t border-slate-100 pt-2">
+              ${(p.comments || []).map(c => `
+                <div class="text-xs bg-cream rounded-lg px-2.5 py-1.5">
+                  <strong class="text-ink">${c.user}:</strong> <span class="text-slate-700">${c.text}</span>
+                </div>
+              `).join('')}
+            </div>
+            <form onsubmit="commentPhoto(event, '${p.id}')" class="flex gap-1.5 mt-auto">
+              <input id="pcomment_${p.id}" type="text" placeholder="Tulis komentar..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-royal" />
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-royal text-white text-xs font-semibold"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // ==================== TAMBO (BERITA) ====================
+    function openNewsModal() {
+      document.getElementById('newsTitleInput').value = '';
+      document.getElementById('newsContentInput').value = '';
+      openModal('newsModal');
+    }
+
+    function saveNews(e) {
+      e.preventDefault();
+      appData.tambo.unshift({
+        id: 't_' + Date.now(),
+        title: document.getElementById('newsTitleInput').value.trim(),
+        content: document.getElementById('newsContentInput').value.trim(),
+        author: currentUser.name || 'Keluarga',
+        date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
+        reactions: { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 },
+        comments: []
+      });
+      saveData();
+      closeModal('newsModal');
+      renderTambo();
+      showToast('Berita / Tambo berhasil dipublikasikan!');
+    }
+
+    function reactNews(id, emoji) {
+      const t = appData.tambo.find(x => x.id === id);
+      if (!t) return;
+      t.reactions[emoji] = (t.reactions[emoji] || 0) + 1;
+      saveData();
+      renderTambo();
+    }
+
+    function commentNews(e, id) {
+      e.preventDefault();
+      const inp = document.getElementById(`tcomment_${id}`);
+      const text = inp.value.trim();
+      if (!text) return;
+      const t = appData.tambo.find(x => x.id === id);
+      t.comments.push({
+        user: currentUser.name || 'Guest',
+        text,
+        time: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
+      });
+      saveData();
+      renderTambo();
+    }
+
+    function deleteNews(id) {
+      askConfirm('Hapus berita tambo ini?', () => {
+        appData.tambo = appData.tambo.filter(x => x.id !== id);
+        saveData();
+        renderTambo();
+        showToast('Berita tambo berhasil dihapus.', 'info');
+      });
+    }
+
+    function renderTambo() {
+      const list = document.getElementById('tamboList');
+      const isHost = currentUser.role === 'host';
+      if (!appData.tambo.length) {
+        list.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-500 border border-slate-200">Belum ada berita tambo. Klik tombol Tulis Tambo / Berita untuk memulai.</div>`;
+        return;
+      }
+      list.innerHTML = appData.tambo.map(t => `
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-serif font-bold text-lg text-ink leading-snug">${t.title}</h3>
+              <p class="text-xs text-slate-500 mt-1"><i class="fa-regular fa-user mr-1"></i>${t.author} &bull; ${t.date}</p>
+            </div>
+            ${isHost ? `
+              <button onclick="deleteNews('${t.id}')" title="Hapus Berita" class="shrink-0 px-3 py-1.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-xs font-semibold">
+                <i class="fa-solid fa-trash mr-1"></i> Hapus
+              </button>
+            ` : ''}
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${t.content}</p>
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+            ${EMOJIS.map(em => `
+              <button onclick="reactNews('${t.id}', '${em}')" class="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-xs font-semibold transition">
+                ${em} <span class="text-slate-600">${t.reactions[em] || 0}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="space-y-1.5 max-h-28 overflow-y-auto custom-scroll">
+            ${(t.comments || []).map(c => `
+              <div class="text-xs bg-cream rounded-lg px-2.5 py-1.5">
+                <strong class="text-ink">${c.user}:</strong> <span class="text-slate-700">${c.text}</span>
+              </div>
+            `).join('')}
+          </div>
+          <form onsubmit="commentNews(event, '${t.id}')" class="flex gap-2 mt-auto">
+            <input id="tcomment_${t.id}" type="text" placeholder="Tulis komentar..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-crimson" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-crimson text-white text-xs font-semibold">Kirim</button>
+          </form>
+        </article>
+      `).join('');
+    }
+
+    // ==================== ADMIN: STATISTIK & BACKUP ====================
+    function renderVisits() {
+      const visits = appData.visits || [];
+      const uniqueNames = new Set(visits.map(v => v.name.toLowerCase()));
+      document.getElementById('visitTotalCount').textContent = visits.length;
+      document.getElementById('visitUniqueCount').textContent = uniqueNames.size;
+
+      const tbody = document.getElementById('visitLogTableBody');
+      if (!visits.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500">Belum ada riwayat kunjungan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = visits.map((v, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 text-slate-500">${i + 1}</td>
+          <td class="py-2.5 px-4 font-semibold text-ink">${v.name}</td>
+          <td class="py-2.5 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${v.role.includes('Host') ? 'bg-red-100 text-crimson' : 'bg-blue-100 text-royal'}">
+              ${v.role}
+            </span>
+          </td>
+          <td class="py-2.5 px-4 text-slate-600">${v.time}</td>
+        </tr>
+      `).join('');
+    }
+
+    function downloadBackupJSON() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-tambo-silsilah-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File backup JSON berhasil diunduh!');
+    }
+
+    function backupToEmail() {
+      downloadBackupJSON();
+      const subject = encodeURIComponent(`Backup Data ${appData.brand.title} (${new Date().toLocaleDateString('id-ID')})`);
+      const body = encodeURIComponent(
+        `Halo Sipangka,\n\nBerikut ringkasan data backup web:\n- Total Anggota Silsilah: ${appData.members.length}\n- Cabang Keluarga: ${appData.branches.length}\n- Total Foto Album: ${appData.photos.length}\n- Total Berita Tambo: ${appData.tambo.length}\n- Total Kunjungan Tercatat: ${appData.visits.length}\n\nFile JSON backup telah otomatis terunduh ke perangkat Anda. Silakan lampirkan file tersebut pada email ini.\n\nTerima kasih.`
+      );
+      window.location.href = `mailto:${BACKUP_EMAIL}?subject=${subject}&body=${body}`;
+      showToast(`Membuka email ke ${BACKUP_EMAIL}...`, 'info');
+    }
+    function saveMember(e) {
+      e.preventDefault();
+      const id = document.getElementById('memberIdInput').value;
+      const existing = id ? appData.members.find(x => x.id === id) : null;
+      const obj = {
+        id: id || 'm_' + Date.now(),
+        name: document.getElementById('memberNameInput').value.trim(),
+        gen: Number(document.getElementById('memberGenInput').value) || 1,
+        branch: document.getElementById('memberBranchInput').value,
+        birth: document.getElementById('memberBirthInput').value.trim(),
+        spouse: document.getElementById('memberSpouseInput').value.trim(),
+        social: document.getElementById('memberSocialInput').value.trim(),
+        domicile: document.getElementById('memberDomicileInput').value.trim(),
+        photo: document.getElementById('memberPhotoInput').value.trim(),
+        reactions: existing && existing.reactions ? existing.reactions : { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 },
+        comments: existing && Array.isArray(existing.comments) ? existing.comments : []
+      };
+      if (id) {
+        const idx = appData.members.findIndex(x => x.id === id);
+        if (idx !== -1) appData.members[idx] = obj;
+      } else {
+        appData.members.push(obj);
+      }
+      saveData();
+      closeModal('memberFormModal');
+      renderTree();
+      showToast(id ? 'Data anggota berhasil diperbarui!' : 'Anggota baru berhasil ditambahkan!');
+    }
+
+    function handleRestoreJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.members || !parsed.branches) {
+            throw new Error('Format JSON tidak valid.');
+          }
+          appData = parsed;
+          saveData();
+          renderAll();
+          showToast('Data backup berhasil dipulihkan!');
+        } catch (err) {
+          showToast('Gagal memulihkan file JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function backupToEmail() {
+      downloadBackupJSON();
+      const totalMemberComments = appData.members.reduce((sum, m) => sum + (Array.isArray(m.comments) ? m.comments.length : 0), 0);
+      const totalMemberReactions = appData.members.reduce((sum, m) => sum + Object.values(m.reactions || {}).reduce((a, b) => a + b, 0), 0);
+      const subject = encodeURIComponent(`Backup Data ${appData.brand.title} (${new Date().toLocaleDateString('id-ID')})`);
+      const body = encodeURIComponent(
+        `Halo Sipangka,\n\nBerikut ringkasan data backup web:\n- Total Anggota Silsilah: ${appData.members.length}\n- Reaksi Emotikon Pohon: ${totalMemberReactions}\n- Komentar Anggota Pohon: ${totalMemberComments}\n- Cabang Keluarga: ${appData.branches.length}\n- Total Foto Album: ${appData.photos.length}\n- Total Berita Tambo: ${appData.tambo.length}\n- Total Kunjungan Tercatat: ${appData.visits.length}\n\nFile JSON backup telah otomatis terunduh ke perangkat Anda. Silakan lampirkan file tersebut pada email ini.\n\nTerima kasih.`
+      );
+      window.location.href = `mailto:${BACKUP_EMAIL}?subject=${subject}&body=${body}`;
+      showToast(`Membuka email ke ${BACKUP_EMAIL}...`, 'info');
+    }
+
+    // ==================== RENDER ALL & INIT ====================
+    function renderAll() {
+      renderBrand();
+      syncBranchDropdowns();
+      renderTree();
+      renderAlbum();
+      renderTambo();
+      renderBranchManageList();
+      renderVisits();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      switchTab('pohon');
+      openLoginModal();
+    });
+  </script>
+</body>
+</html>
