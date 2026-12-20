@@ -14,6 +14,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
   <!-- html2canvas untuk Download Pohon Silsilah -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Firebase SDK (Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -40,7 +43,6 @@
       color: #111827;
       font-family: 'Inter', sans-serif;
     }
-    /* Custom Scrollbar untuk Pohon Silsilah */
     .custom-scroll::-webkit-scrollbar {
       height: 8px;
       width: 8px;
@@ -56,7 +58,6 @@
     .custom-scroll::-webkit-scrollbar-thumb:hover {
       background: #94A3B8;
     }
-    /* Garis konektor pohon silsilah */
     .tree-gen-line {
       position: relative;
     }
@@ -70,7 +71,6 @@
       height: 20px;
       background-color: #D97706;
     }
-    /* Transisi halus */
     .fade-in {
       animation: fadeIn 0.25s ease-out;
     }
@@ -78,11 +78,9 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* Agar konten tidak tertutup bottom nav di HP */
     @media (max-width: 767px) {
       body { padding-bottom: 84px; }
     }
-    /* Bingkai & Watermark Siluet Rumah Gadang */
     .rumah-gadang-watermark {
       position: absolute;
       inset: 0;
@@ -103,13 +101,12 @@
 </head>
 <body class="min-h-screen flex flex-col bg-cream text-ink antialiased selection:bg-amber-200">
 
-  <!-- TOAST NOTIFICATION (Pengganti alert) -->
+  <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
   <!-- MODAL LOGIN AWAL / GANTI PERAN -->
   <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-amber-200/80 overflow-hidden fade-in">
-      <!-- Accent Top Bar -->
       <div class="h-2 w-full bg-gradient-to-r from-crimson via-gold to-royal"></div>
       <div class="p-6 sm:p-8">
         <div class="flex flex-col items-center text-center mb-6">
@@ -124,7 +121,6 @@
           </p>
         </div>
 
-        <!-- Toggle Peran -->
         <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-5">
           <button type="button" id="tabGuestBtn" onclick="switchLoginMode('guest')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition-all bg-white text-royal shadow-sm">
             <i class="fa-solid fa-users mr-1.5"></i> Keluarga (Guest)
@@ -134,7 +130,6 @@
           </button>
         </div>
 
-        <!-- Form Guest -->
         <form id="guestLoginForm" onsubmit="handleGuestLogin(event)" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Nama Pengunjung *</label>
@@ -148,7 +143,6 @@
           </button>
         </form>
 
-        <!-- Form Host -->
         <form id="hostLoginForm" onsubmit="handleHostLogin(event)" class="space-y-4 hidden">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password Sipangka (Host) *</label>
@@ -174,7 +168,6 @@
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
-        <!-- Logo & Identitas Web -->
         <div class="flex items-center gap-3 min-w-0">
           <div id="headerLogoBadge" class="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-xl bg-gradient-to-br from-crimson to-red-900 text-amber-300 flex items-center justify-center font-serif font-extrabold text-lg sm:text-xl shadow border border-gold">
             ST
@@ -184,18 +177,22 @@
               <h1 id="headerTitle" class="font-serif font-bold text-sm sm:text-lg lg:text-xl text-ink truncate">
                 TAMBO &amp; SILSILAH KELUARGA BESAR
               </h1>
-              <!-- Tombol Edit Identitas (Khusus Host) -->
               <button id="editBrandBtn" onclick="openBrandModal()" title="Ubah Logo, Judul & Subjudul" class="hidden shrink-0 w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 items-center justify-center text-xs transition">
                 <i class="fa-solid fa-pen"></i>
               </button>
             </div>
-            <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">
-              Merawat Sejarah, Mempererat Tali Persaudaraan
-            </p>
+            <div class="flex items-center gap-2">
+              <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">
+                Merawat Sejarah, Mempererat Tali Persaudaraan
+              </p>
+              <span id="syncStatusBadge" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span id="syncText">Menghubungkan...</span>
+              </span>
+            </div>
           </div>
         </div>
 
-        <!-- Navigasi Desktop -->
         <nav class="hidden md:flex items-center gap-1.5">
           <button onclick="switchTab('pohon')" data-nav="pohon" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
             <i class="fa-solid fa-sitemap"></i> Pohon Keluarga
@@ -211,7 +208,6 @@
           </button>
         </nav>
 
-        <!-- Info User & Ganti Peran -->
         <div class="flex items-center gap-2 shrink-0">
           <div id="userBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-50">
             <span id="userRoleDot" class="w-2 h-2 rounded-full bg-royal"></span>
@@ -229,9 +225,8 @@
   <!-- KONTEN UTAMA -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
 
-    <!-- ==================== TAB 1: POHON KELUARGA ==================== -->
+    <!-- TAB 1: POHON KELUARGA -->
     <section id="tab-pohon" class="tab-section space-y-5 fade-in">
-      <!-- Toolbar Pohon Keluarga -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
@@ -245,7 +240,6 @@
               Klik kartu anggota untuk melihat profil lengkap, pasangan, kontak sosial media, dan domisili.
             </p>
           </div>
-          <!-- Aksi Khusus Host -->
           <div id="hostTreeActions" class="hidden flex-wrap items-center gap-2">
             <button onclick="openMemberModal()" class="px-4 py-2.5 rounded-xl bg-crimson hover:bg-red-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
               <i class="fa-solid fa-user-plus"></i> Tambah Anggota
@@ -256,7 +250,6 @@
           </div>
         </div>
 
-        <!-- Filter & Pencarian -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
           <div class="relative sm:col-span-2 lg:col-span-2">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
@@ -282,7 +275,6 @@
         </div>
       </div>
 
-      <!-- Ringkasan Cepat -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-red-50 text-crimson flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
@@ -314,7 +306,6 @@
         </div>
       </div>
 
-      <!-- Area Kanvas Pohon Silsilah -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
           <span><i class="fa-solid fa-arrows-left-right mr-1.5 text-gold"></i> Geser ke kiri/kanan atau gunakan tombol zoom pada layar HP</span>
@@ -322,22 +313,15 @@
         </div>
         <div class="overflow-x-auto overflow-y-auto custom-scroll p-4 sm:p-8 max-h-[72vh]">
           <div id="treeCaptureArea" class="relative bg-cream p-5 sm:p-8 rounded-2xl border-2 border-[#D4AF37]/60 inline-block min-w-full origin-top-left transition-transform duration-200 overflow-hidden shadow-inner">
-            <!-- Watermark Artistik Siluet Rumah Gadang (ikut terekspor ke PNG) -->
             <div class="rumah-gadang-watermark" aria-hidden="true">
               <svg viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg" fill="none">
-                <!-- Atap Gonjong Bertingkat Simetris -->
                 <path d="M500 26 C460 118, 395 155, 315 162 C255 167, 195 128, 155 48 C158 135, 192 195, 250 220 C175 212, 108 168, 52 88 C68 188, 132 252, 222 272 L212 315 L788 315 L778 272 C868 252, 932 188, 948 88 C892 168, 825 212, 750 220 C808 195, 842 135, 845 48 C805 128, 745 167, 685 162 C605 155, 540 118, 500 26 Z" fill="#8B0000"/>
-                <!-- Lis Emas Atap Gonjong -->
                 <path d="M500 42 C465 125, 405 165, 325 172 C265 177, 208 140, 168 72 C175 148, 208 202, 265 224 M500 42 C535 125, 595 165, 675 172 C735 177, 792 140, 832 72 C825 148, 792 202, 735 224" stroke="#D4AF37" stroke-width="5" stroke-linecap="round"/>
-                <!-- Anjuang Kiri & Kanan (Sayap Bertingkat) -->
                 <rect x="135" y="292" width="110" height="125" rx="4" fill="#1E293B"/>
                 <rect x="755" y="292" width="110" height="125" rx="4" fill="#1E293B"/>
-                <!-- Badan Utama Rumah Gadang -->
                 <path d="M225 298 L775 298 L790 420 L210 420 Z" fill="#1E293B"/>
-                <!-- Balok / Sabuk Emas Dinding -->
                 <rect x="208" y="310" width="584" height="10" fill="#D4AF37"/>
                 <rect x="202" y="408" width="596" height="12" fill="#D4AF37"/>
-                <!-- Jendela Tradisional (7 Jendela Simetris) -->
                 <rect x="255" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
                 <rect x="330" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
                 <rect x="405" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
@@ -345,7 +329,6 @@
                 <rect x="551" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
                 <rect x="626" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
                 <rect x="701" y="335" width="44" height="58" rx="4" fill="#FAF9F6"/>
-                <!-- Tiang-Tiang Kolong -->
                 <rect x="158" y="417" width="16" height="72" fill="#1E293B"/>
                 <rect x="218" y="417" width="18" height="72" fill="#1E293B"/>
                 <rect x="308" y="417" width="18" height="72" fill="#1E293B"/>
@@ -354,27 +337,21 @@
                 <rect x="674" y="417" width="18" height="72" fill="#1E293B"/>
                 <rect x="764" y="417" width="18" height="72" fill="#1E293B"/>
                 <rect x="826" y="417" width="16" height="72" fill="#1E293B"/>
-                <!-- Tangga Depan Tradisional di Tengah -->
                 <polygon points="462,418 538,418 564,492 436,492" fill="#8B0000"/>
                 <rect x="454" y="434" width="92" height="6" fill="#D4AF37"/>
                 <rect x="448" y="452" width="104" height="6" fill="#D4AF37"/>
                 <rect x="442" y="470" width="116" height="6" fill="#D4AF37"/>
-                <!-- Garis Tanah -->
                 <rect x="90" y="489" width="820" height="7" rx="3.5" fill="#8B0000"/>
               </svg>
             </div>
 
-            <!-- Ornamen Mahkota / Divider Atap Gonjong + Header khusus saat di-export PNG -->
             <div class="relative z-10 text-center mb-6 pb-4 border-b-2 border-[#D4AF37]/60">
               <div class="flex items-center justify-center gap-3 mb-2">
                 <span class="h-[2px] flex-1 max-w-[120px] bg-gradient-to-r from-transparent to-[#D4AF37]"></span>
                 <svg class="w-36 sm:w-44 h-12 sm:h-14 drop-shadow-sm" viewBox="0 0 360 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <!-- Atap Gonjong Utama -->
                   <path d="M180 6 C164 46, 138 62, 106 66 C82 69, 60 52, 44 18 C46 56, 62 78, 86 86 C56 82, 30 64, 10 32 C18 72, 46 94, 88 100 L272 100 C314 94, 342 72, 350 32 C330 64, 304 82, 274 86 C298 78, 314 56, 316 18 C300 52, 278 69, 254 66 C222 62, 196 46, 180 6 Z" fill="#8B0000"/>
-                  <!-- Lis Aksen Emas Gonjong -->
                   <path d="M180 12 C166 49, 141 66, 109 70 C85 73, 64 57, 49 28 M180 12 C194 49, 219 66, 251 70 C275 73, 296 57, 311 28" stroke="#D4AF37" stroke-width="3" fill="none" stroke-linecap="round"/>
                   <rect x="86" y="96" width="188" height="6" rx="3" fill="#D4AF37"/>
-                  <!-- Ornamen Puncak Tengah -->
                   <circle cx="180" cy="78" r="7" fill="#D4AF37"/>
                   <circle cx="180" cy="78" r="3" fill="#8B0000"/>
                 </svg>
@@ -383,14 +360,13 @@
               <h3 id="exportTreeTitle" class="font-serif font-bold text-lg sm:text-2xl text-ink">TAMBO &amp; SILSILAH KELUARGA BESAR</h3>
               <p id="exportTreeSubtitle" class="text-xs text-slate-600 mt-1">Struktur Silsilah Multi-Generasi</p>
             </div>
-            <!-- Wadah Generasi -->
             <div id="treeContainer" class="relative z-10 space-y-8"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 2: KOLASE ALBUM ==================== -->
+    <!-- TAB 2: KOLASE ALBUM -->
     <section id="tab-album" class="tab-section hidden space-y-5 fade-in">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -408,11 +384,10 @@
           <i class="fa-solid fa-cloud-arrow-up"></i> Upload Foto
         </button>
       </div>
-
       <div id="albumGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- ==================== TAB 3: TAMBO (BERITA) ==================== -->
+    <!-- TAB 3: TAMBO (BERITA) -->
     <section id="tab-tambo" class="tab-section hidden space-y-5 fade-in">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -430,13 +405,11 @@
           <i class="fa-solid fa-feather-pointed"></i> Tulis Tambo / Berita
         </button>
       </div>
-
       <div id="tamboList" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
     </section>
 
-    <!-- ==================== TAB 4: ADMIN / KELOLA (KHUSUS HOST) ==================== -->
+    <!-- TAB 4: ADMIN / KELOLA -->
     <section id="tab-admin" class="tab-section hidden space-y-6 fade-in">
-      <!-- Banner Admin -->
       <div class="bg-gradient-to-r from-ink via-slate-800 to-crimson text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
@@ -451,7 +424,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Kelola Cabang Keluarga Dinamis -->
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <div>
@@ -470,7 +442,6 @@
           <div id="branchManageList" class="divide-y divide-slate-100 max-h-72 overflow-y-auto custom-scroll"></div>
         </div>
 
-        <!-- Backup Data Web -->
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
           <div>
             <h3 class="font-bold text-lg text-ink flex items-center gap-2">
@@ -480,7 +451,7 @@
           </div>
           <div class="p-4 rounded-xl bg-cream border border-amber-200 space-y-2 text-xs text-slate-700">
             <div class="flex items-center justify-between"><span>Email Tujuan Backup:</span><strong class="text-ink">muhammad03aziz@gmail.com</strong></div>
-            <div class="flex items-center justify-between"><span>Penyimpanan Aktif:</span><strong class="text-emerald-700">Browser LocalStorage</strong></div>
+            <div class="flex items-center justify-between"><span>Sinkronisasi Cloud:</span><strong class="text-emerald-700">Firebase Realtime Database</strong></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button onclick="downloadBackupJSON()" class="py-3 px-4 rounded-xl bg-royal hover:bg-blue-800 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
@@ -497,7 +468,6 @@
         </div>
       </div>
 
-      <!-- Rekap Statistik Kunjungan -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -532,10 +502,9 @@
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- BAR NAVIGASI BAWAH KHUSUS SMARTPHONE -->
+  <!-- BAR NAVIGASI BAWAH SMARTPHONE -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
     <div class="flex items-center justify-around h-16 px-1">
       <button onclick="switchTab('pohon')" data-mnav="pohon" class="mnav-btn flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-semibold text-slate-500">
@@ -557,9 +526,7 @@
     </div>
   </nav>
 
-  <!-- ==================== MODALS ==================== -->
-
-  <!-- MODAL EDIT IDENTITAS WEB (KHUSUS HOST) -->
+  <!-- MODALS -->
   <div id="brandModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
       <div class="px-5 py-4 bg-ink text-white flex items-center justify-between">
@@ -587,14 +554,12 @@
     </div>
   </div>
 
-  <!-- MODAL DETAIL ANGGOTA KELUARGA -->
   <div id="memberDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col fade-in">
       <div id="memberDetailContent" class="overflow-y-auto custom-scroll"></div>
     </div>
   </div>
 
-  <!-- MODAL TAMBAH / EDIT ANGGOTA (HOST) -->
   <div id="memberFormModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col fade-in">
       <div class="px-5 py-4 bg-crimson text-white flex items-center justify-between shrink-0">
@@ -655,7 +620,6 @@
     </div>
   </div>
 
-  <!-- MODAL UPLOAD FOTO ALBUM -->
   <div id="photoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
       <div class="px-5 py-4 bg-royal text-white flex items-center justify-between">
@@ -667,7 +631,6 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Judul / Keterangan Foto *</label>
           <input type="text" id="photoCaptionInput" required placeholder="Cth: Halal Bihalal 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-royal" />
         </div>
-        <!-- Sumber Foto -->
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-2">Sumber Foto</label>
           <div class="grid grid-cols-2 gap-2">
@@ -694,7 +657,6 @@
     </div>
   </div>
 
-  <!-- MODAL TULIS BERITA / TAMBO -->
   <div id="newsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
       <div class="px-5 py-4 bg-crimson text-white flex items-center justify-between">
@@ -718,7 +680,6 @@
     </div>
   </div>
 
-  <!-- MODAL KONFIRMASI HAPUS (Pengganti confirm()) -->
   <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6 text-center fade-in">
       <div class="w-12 h-12 rounded-full bg-red-100 text-crimson flex items-center justify-center mx-auto mb-3 text-xl">
@@ -734,7 +695,6 @@
   </div>
 
   <script>
-    // ==================== STATE & DATA DEFAULT ====================
     const STORAGE_KEY = 'tambo_silsilah_app_v1';
     const HOST_PASSWORD = 'Turawan1998';
     const BACKUP_EMAIL = 'muhammad03aziz@gmail.com';
@@ -805,24 +765,134 @@
     let treeZoom = 1;
     let photoSourceMode = 'local';
     let confirmCallback = null;
+    let isRemoteUpdating = false;
+    let hasReceivedRemoteData = false;
 
-    // ==================== STORAGE HELPERS ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAuqPnkZJJ-XrPhIwfTYeAQZ_jPh1LDoP8",
+      authDomain: "silsilah-keluarga-abg.firebaseapp.com",
+      databaseURL: "https://silsilah-keluarga-abg-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "silsilah-keluarga-abg",
+      storageBucket: "silsilah-keluarga-abg.firebasestorage.app",
+      messagingSenderId: "28211123143",
+      appId: "1:28211123143:web:8a67787c59663385eebfe2",
+      measurementId: "G-C6W5MM0CXZ"
+    };
+
+    let firebaseDb = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      firebaseDb = firebase.database();
+    } catch (e) {
+      console.error('Firebase init error:', e);
+    }
+
+    function setSyncStatus(state, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncText');
+      if (!dot || !text) return;
+      text.textContent = label;
+      dot.className = 'w-1.5 h-1.5 rounded-full ' + (
+        state === 'live' ? 'bg-emerald-500' :
+        state === 'error' ? 'bg-crimson' : 'bg-amber-500'
+      );
+    }
+
+    function normalizeArrayField(val, fallback = []) {
+      if (Array.isArray(val)) return val;
+      if (val && typeof val === 'object') return Object.values(val);
+      return fallback;
+    }
+
+    function normalizeAppData(data) {
+      const merged = data && typeof data === 'object' ? data : {};
+      return {
+        brand: merged.brand || defaultData.brand,
+        branches: normalizeArrayField(merged.branches, defaultData.branches),
+        members: normalizeArrayField(merged.members, []).map(m => ({
+          ...m,
+          reactions: m && m.reactions ? m.reactions : { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 },
+          comments: normalizeArrayField(m && m.comments, [])
+        })),
+        photos: normalizeArrayField(merged.photos, []).map(p => ({
+          ...p,
+          reactions: p && p.reactions ? p.reactions : { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 },
+          comments: normalizeArrayField(p && p.comments, [])
+        })),
+        tambo: normalizeArrayField(merged.tambo, []).map(t => ({
+          ...t,
+          reactions: t && t.reactions ? t.reactions : { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 },
+          comments: normalizeArrayField(t && t.comments, [])
+        })),
+        visits: normalizeArrayField(merged.visits, [])
+      };
+    }
+
+    function startRealtimeSync() {
+      if (!firebaseDb) {
+        setSyncStatus('error', 'Offline');
+        return;
+      }
+      const connectedRef = firebaseDb.ref('.info/connected');
+      connectedRef.on('value', (snap) => {
+        if (snap.val() === true) {
+          setSyncStatus('live', 'Live Cloud');
+        } else {
+          setSyncStatus('error', 'Terputus');
+        }
+      });
+
+      const rootRef = firebaseDb.ref('tambo_silsilah_app');
+      rootRef.on('value', (snapshot) => {
+        const val = snapshot.val();
+        hasReceivedRemoteData = true;
+        if (val) {
+          isRemoteUpdating = true;
+          appData = normalizeAppData(val);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+          } catch (e) {}
+          renderAll();
+          setTimeout(() => { isRemoteUpdating = false; }, 100);
+        } else {
+          rootRef.set(appData).catch((err) => {
+            console.error('Firebase seed error:', err);
+            setSyncStatus('error', 'Rules Ditolak');
+          });
+        }
+      }, (error) => {
+        console.error('Firebase read error:', error);
+        setSyncStatus('error', 'Rules Ditolak');
+        showToast('Gagal membaca Firebase. Cek Rules Realtime Database.', 'error');
+      });
+    }
+
     function loadData() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
+        if (saved) return normalizeAppData(JSON.parse(saved));
       } catch (e) {}
       return JSON.parse(JSON.stringify(defaultData));
     }
+
     function saveData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       } catch (e) {
         showToast('Penyimpanan browser penuh. Gunakan link Google Drive untuk foto besar.', 'error');
       }
+      if (firebaseDb && !isRemoteUpdating) {
+        setSyncStatus('sync', 'Menyimpan...');
+        firebaseDb.ref('tambo_silsilah_app').set(appData).then(() => {
+          setSyncStatus('live', 'Live Cloud');
+        }).catch((err) => {
+          console.error('Firebase write error:', err);
+          setSyncStatus('error', 'Gagal Simpan');
+          showToast('Komentar/data gagal tersimpan ke Cloud! Pastikan Rules Firebase mengizinkan tulis.', 'error');
+        });
+      }
     }
 
-    // ==================== UTILITAS ====================
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toastContainer');
       const colors = {
@@ -873,10 +943,7 @@
       return `https://placehold.co/200x200/111827/EAB308?text=${encodeURIComponent(initials)}`;
     }
 
-    // ==================== LOGIN & PERAN ====================
-    function openLoginModal() {
-      openModal('loginModal');
-    }
+    function openLoginModal() { openModal('loginModal'); }
 
     function switchLoginMode(mode) {
       const gBtn = document.getElementById('tabGuestBtn');
@@ -950,17 +1017,14 @@
       const dot = document.getElementById('userRoleDot');
       dot.className = isHost ? 'w-2 h-2 rounded-full bg-crimson' : 'w-2 h-2 rounded-full bg-royal';
 
-      // Tombol Edit Identitas
       const editBtn = document.getElementById('editBrandBtn');
       editBtn.classList.toggle('hidden', !isHost);
       editBtn.classList.toggle('flex', isHost);
 
-      // Aksi Pohon Host
       const hostTreeActions = document.getElementById('hostTreeActions');
       hostTreeActions.classList.toggle('hidden', !isHost);
       hostTreeActions.classList.toggle('flex', isHost);
 
-      // Nav Admin
       const dAdmin = document.getElementById('desktopAdminNavBtn');
       dAdmin.classList.toggle('hidden', !isHost);
       dAdmin.classList.toggle('flex', isHost);
@@ -976,7 +1040,6 @@
       }
     }
 
-    // ==================== NAVIGASI TAB ====================
     function switchTab(tab) {
       currentTab = tab;
       document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
@@ -1000,7 +1063,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // ==================== IDENTITAS WEB (BRAND) ====================
     function renderBrand() {
       const { initial, title, subtitle } = appData.brand;
       document.getElementById('headerLogoBadge').textContent = initial;
@@ -1032,7 +1094,6 @@
       showToast('Identitas web berhasil diperbarui!');
     }
 
-    // ==================== CABANG KELUARGA DINAMIS ====================
     function syncBranchDropdowns() {
       const filterSel = document.getElementById('branchFilterSelect');
       const prevVal = filterSel.value;
@@ -1094,7 +1155,6 @@
       });
     }
 
-    // ==================== POHON KELUARGA ====================
     function adjustZoom(delta) {
       treeZoom = Math.min(1.5, Math.max(0.5, Number((treeZoom + delta).toFixed(2))));
       document.getElementById('treeCaptureArea').style.transform = `scale(${treeZoom})`;
@@ -1207,7 +1267,6 @@
       }
     }
 
-    // Pastikan struktur reaksi & komentar selalu ada pada data anggota lama
     function ensureMemberSocial(m) {
       if (!m.reactions) m.reactions = { '❤️': 0, '👏': 0, '😊': 0, '🙏': 0 };
       if (!Array.isArray(m.comments)) m.comments = [];
@@ -1266,7 +1325,6 @@
         return matchBranch && matchSearch;
       });
 
-      // Update statistik ringkas
       const maxGen = appData.members.reduce((max, m) => Math.max(max, Number(m.gen) || 1), 0);
       document.getElementById('statTotalMembers').textContent = appData.members.length;
       document.getElementById('statTotalGen').textContent = maxGen;
@@ -1280,7 +1338,6 @@
         return;
       }
 
-      // Kelompokkan per generasi
       const groups = {};
       filtered.forEach(m => {
         const g = Number(m.gen) || 1;
@@ -1307,7 +1364,6 @@
                 <h4 class="font-bold text-sm text-ink leading-snug group-hover:text-crimson transition">${m.name}</h4>
                 <p class="text-[11px] font-semibold text-royal mt-1 truncate">${m.branch}</p>
                 <p class="text-[10px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-location-dot mr-1 text-gold"></i>${m.domicile || '-'}</p>
-                <!-- Baris Reaksi Emotikon & Komentar -->
                 <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-center gap-1" onclick="event.stopPropagation()">
                   ${EMOJIS.map(em => `
                     <button type="button" onclick="reactMember('${m.id}', '${em}')" title="Kirim ${em}" class="px-1.5 py-0.5 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-[10px] font-semibold transition flex items-center gap-0.5">
@@ -1567,7 +1623,6 @@
               <h3 class="font-bold text-sm text-ink leading-snug">${p.caption}</h3>
               <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-regular fa-user mr-1"></i>${p.author} &bull; ${p.date}</p>
             </div>
-            <!-- Emotikon -->
             <div class="flex flex-wrap gap-1.5">
               ${EMOJIS.map(em => `
                 <button onclick="reactPhoto('${p.id}', '${em}')" class="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-xs font-semibold transition">
@@ -1575,7 +1630,6 @@
                 </button>
               `).join('')}
             </div>
-            <!-- Komentar -->
             <div class="space-y-1.5 max-h-24 overflow-y-auto custom-scroll border-t border-slate-100 pt-2">
               ${(p.comments || []).map(c => `
                 <div class="text-xs bg-cream rounded-lg px-2.5 py-1.5">
@@ -1592,7 +1646,6 @@
       `).join('');
     }
 
-    // ==================== TAMBO (BERITA) ====================
     function openNewsModal() {
       document.getElementById('newsTitleInput').value = '';
       document.getElementById('newsContentInput').value = '';
@@ -1691,7 +1744,6 @@
       `).join('');
     }
 
-    // ==================== ADMIN: STATISTIK & BACKUP ====================
     function renderVisits() {
       const visits = appData.visits || [];
       const uniqueNames = new Set(visits.map(v => v.name.toLowerCase()));
@@ -1728,15 +1780,6 @@
       showToast('File backup JSON berhasil diunduh!');
     }
 
-    function backupToEmail() {
-      downloadBackupJSON();
-      const subject = encodeURIComponent(`Backup Data ${appData.brand.title} (${new Date().toLocaleDateString('id-ID')})`);
-      const body = encodeURIComponent(
-        `Halo Sipangka,\n\nBerikut ringkasan data backup web:\n- Total Anggota Silsilah: ${appData.members.length}\n- Cabang Keluarga: ${appData.branches.length}\n- Total Foto Album: ${appData.photos.length}\n- Total Berita Tambo: ${appData.tambo.length}\n- Total Kunjungan Tercatat: ${appData.visits.length}\n\nFile JSON backup telah otomatis terunduh ke perangkat Anda. Silakan lampirkan file tersebut pada email ini.\n\nTerima kasih.`
-      );
-      window.location.href = `mailto:${BACKUP_EMAIL}?subject=${subject}&body=${body}`;
-      showToast(`Membuka email ke ${BACKUP_EMAIL}...`, 'info');
-    }
     function saveMember(e) {
       e.preventDefault();
       const id = document.getElementById('memberIdInput').value;
@@ -1776,7 +1819,7 @@
           if (!parsed.members || !parsed.branches) {
             throw new Error('Format JSON tidak valid.');
           }
-          appData = parsed;
+          appData = normalizeAppData(parsed);
           saveData();
           renderAll();
           showToast('Data backup berhasil dipulihkan!');
@@ -1799,7 +1842,6 @@
       showToast(`Membuka email ke ${BACKUP_EMAIL}...`, 'info');
     }
 
-    // ==================== RENDER ALL & INIT ====================
     function renderAll() {
       renderBrand();
       syncBranchDropdowns();
@@ -1814,6 +1856,7 @@
       renderAll();
       switchTab('pohon');
       openLoginModal();
+      startRealtimeSync();
     });
   </script>
 </body>
